@@ -1,0 +1,7 @@
+fastapi==0.128.8
+uvicorn==0.39.0
+peewee==4.0.6
+psycopg2-binary==2.9.12
+yfinance==1.2.0
+pandas==2.3.3
+requests==2.32.5

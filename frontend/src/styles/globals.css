@@ -7,6 +7,9 @@
   --font-mono: 'IBM Plex Mono', monospace;
   --bg: #f5f5f2;
   --surface: #ffffff;
+  --surface-hover: #f9f9f7;
+  --surface-active: #f5f5f2;
+  --input-bg: #f9f9f7;
   --border: #e8e8e4;
   --border-light: #f0f0ec;
   --text-primary: #0d0d0d;
@@ -18,6 +21,23 @@
   --red-bg: #fde8e8;
   --sidebar-w: 220px;
   --navbar-h: 44px;
+}
+
+[data-theme='dark'] {
+  --bg: #101114;
+  --surface: #17191d;
+  --surface-hover: #202329;
+  --surface-active: #242830;
+  --input-bg: #111318;
+  --border: #2a2e35;
+  --border-light: #22262d;
+  --text-primary: #f4f5f7;
+  --text-secondary: #c1c5cc;
+  --text-muted: #858b96;
+  --green: #60b982;
+  --green-bg: #173323;
+  --red: #e06b5f;
+  --red-bg: #3a1d1b;
 }
 
 html, body, #root {

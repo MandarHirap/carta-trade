@@ -11,7 +11,7 @@ const StockCard: React.FC<StockCardProps> = ({ stock, active, onClick }) => {
   const up = stock.chg >= 0;
   const [hovered, setHovered] = React.useState(false);
 
-  const bg = active ? '#f5f5f2' : hovered ? '#f9f9f7' : 'transparent';
+  const bg = active ? 'var(--surface-active)' : hovered ? 'var(--surface-hover)' : 'transparent';
 
   return (
     <div
@@ -20,33 +20,33 @@ const StockCard: React.FC<StockCardProps> = ({ stock, active, onClick }) => {
       onMouseLeave={() => setHovered(false)}
       style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '8px 14px', cursor: 'pointer', borderBottom: '1px solid #f2f2ee',
+        padding: '8px 14px', cursor: 'pointer', borderBottom: '1px solid var(--border-light)',
         background: bg, transition: 'background .1s', position: 'relative',
       }}
     >
       {active && (
         <div style={{
           position: 'absolute', left: 0, top: 0, bottom: 0,
-          width: 2, background: '#2d6a4f', borderRadius: '0 1px 1px 0',
+          width: 2, background: 'var(--green)', borderRadius: '0 1px 1px 0',
         }} />
       )}
 
       <div>
-        <div style={{ fontSize: 12, fontWeight: 500, color: '#0d0d0d', marginBottom: 1 }}>
+        <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-primary)', marginBottom: 1 }}>
           {stock.ticker}
         </div>
-        <div style={{ fontSize: 10, color: '#a0a09a', maxWidth: 100, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <div style={{ fontSize: 10, color: 'var(--text-muted)', maxWidth: 100, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {stock.name}
         </div>
       </div>
 
       <div style={{ textAlign: 'right' }}>
-        <div style={{ fontSize: 12, fontWeight: 500, fontFamily: 'IBM Plex Mono, monospace', color: '#0d0d0d' }}>
+        <div style={{ fontSize: 12, fontWeight: 500, fontFamily: 'IBM Plex Mono, monospace', color: 'var(--text-primary)' }}>
           {stock.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
         </div>
         <div style={{
           fontSize: 10, fontFamily: 'IBM Plex Mono, monospace',
-          color: up ? '#2d6a4f' : '#c0392b',
+          color: up ? 'var(--green)' : 'var(--red)',
         }}>
           {up ? '+' : ''}{stock.chg.toFixed(2)}%
         </div>

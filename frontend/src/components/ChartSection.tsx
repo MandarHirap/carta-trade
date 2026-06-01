@@ -1,90 +1,108 @@
-import React, { useState } from 'react';
-import { useChartData } from '../hooks/useChartData';
+import React, { useEffect, useMemo, useState } from 'react';
+import ChartEngine from '../chart/ChartEngine';
+import ChartToolbar from './ChartToolbar';
+import { useChartHistory } from '../hooks/useChartHistory';
 import { STOCK_DETAILS, DEFAULT_STOCK } from '../data/market';
-import type { Timeframe } from '../types';
+import type { StockData } from '../types/stocks';
+import type { ChartDrawingShape, ChartInterval, ChartStyle, DrawingToolId, IndicatorId } from '../types/chart';
+import { formatCurrency } from '../utils/format';
 
-const TIMEFRAMES: Timeframe[] = ['1D', '1W', '1M', '1Y'];
+interface ChartSectionProps {
+  ticker: string;
+  quote: StockData | null;
+  loading: boolean;
+  error: string | null;
+  isDark: boolean;
+}
 
-interface ChartSVGProps { ticker: string; tf: Timeframe }
+const ChartSection: React.FC<ChartSectionProps> = ({ ticker, quote, loading, error, isDark }) => {
+  const [interval, setInterval] = useState<ChartInterval>('1D');
+  const [chartStyle, setChartStyle] = useState<ChartStyle>('candles');
+  const [indicators, setIndicators] = useState<IndicatorId[]>([]);
+  const [activeTool, setActiveTool] = useState<DrawingToolId>('none');
+  const [drawings, setDrawings] = useState<ChartDrawingShape[]>([]);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [crosshair, setCrosshair] = useState<{ price: number; time: string | number } | null>(null);
+  const panelRef = React.useRef<HTMLDivElement>(null);
 
-const ChartSVG: React.FC<ChartSVGProps> = ({ ticker, tf }) => {
-  const { linePath, areaPath, isUp } = useChartData(ticker, tf);
-  const lineColor = isUp ? '#2d6a4f' : '#c0392b';
-  const gradId = `grad-${ticker}-${tf}`;
+  const { history, loading: historyLoading, error: historyError } = useChartHistory(ticker, interval);
+  const fallbackData = STOCK_DETAILS[ticker] ?? DEFAULT_STOCK;
+  const price = quote?.price ?? fallbackData.price;
+  const change = quote?.changePct ?? fallbackData.chg;
+  const up = change >= 0;
+
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(document.fullscreenElement === panelRef.current);
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    if (!document.fullscreenElement) await panelRef.current?.requestFullscreen();
+    else await document.exitFullscreen();
+  };
+
+  const headerPrice = crosshair?.price ?? price;
 
   return (
-    <svg viewBox="0 0 600 190" preserveAspectRatio="none" style={{ width: '100%', height: '100%', display: 'block' }}>
-      <defs>
-        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={lineColor} stopOpacity="0.10" />
-          <stop offset="100%" stopColor={lineColor} stopOpacity="0.00" />
-        </linearGradient>
-      </defs>
-      {[0.2, 0.4, 0.6, 0.8].map(y => (
-        <line key={y} x1="0" y1={y * 190} x2="600" y2={y * 190} stroke="#f0f0ec" strokeWidth="1" />
-      ))}
-      <path d={areaPath} fill={`url(#${gradId})`} />
-      <path d={linePath} fill="none" stroke={lineColor} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
-    </svg>
-  );
-};
-
-interface ChartSectionProps { ticker: string }
-
-const ChartSection: React.FC<ChartSectionProps> = ({ ticker }) => {
-  const [tf, setTf] = useState<Timeframe>('1D');
-  const data = STOCK_DETAILS[ticker] ?? DEFAULT_STOCK;
-  const up = data.chg >= 0;
-
-  return (
-    <div style={{
-      background: '#fff', margin: '8px 6px 4px 6px', borderRadius: 8,
-      border: '1px solid #e8e8e4', display: 'flex', flexDirection: 'column', overflow: 'hidden',
+    <div ref={panelRef} style={{
+      background: 'var(--surface)', margin: isFullscreen ? 0 : '8px 6px 4px 6px',
+      borderRadius: isFullscreen ? 0 : 8, border: isFullscreen ? 'none' : '1px solid var(--border)',
+      display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0,
+      height: isFullscreen ? '100vh' : undefined,
     }}>
-      {/* Header */}
       <div style={{
-        padding: '12px 16px 10px', borderBottom: '1px solid #f0f0ec',
-        display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8,
+        padding: '12px 16px 10px', borderBottom: '1px solid var(--border-light)',
+        display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8, flexShrink: 0,
       }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-            <span style={{ fontSize: 15, fontWeight: 600, letterSpacing: '-0.3px' }}>{ticker}</span>
-            <span style={{
-              fontSize: 22, fontWeight: 600, fontFamily: 'IBM Plex Mono, monospace', letterSpacing: '-0.5px',
-            }}>
-              {data.price.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+            <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>{ticker}</span>
+            <span style={{ fontSize: 22, fontWeight: 600, fontFamily: 'var(--font-mono)' }}>
+              {formatCurrency(headerPrice)}
             </span>
             <span style={{
-              fontSize: 11, fontFamily: 'IBM Plex Mono, monospace', padding: '2px 7px',
-              borderRadius: 4, background: up ? '#e8f5ed' : '#fde8e8', color: up ? '#2d6a4f' : '#c0392b',
+              fontSize: 11, fontFamily: 'var(--font-mono)', padding: '2px 7px', borderRadius: 4,
+              background: up ? 'var(--green-bg)' : 'var(--red-bg)', color: up ? 'var(--green)' : 'var(--red)',
             }}>
-              {up ? '+' : ''}{data.chg.toFixed(2)}%
+              {up ? '+' : ''}{change.toFixed(2)}%
             </span>
           </div>
-          <div style={{ fontSize: 11, color: '#a0a09a', marginTop: 2 }}>NSE · Equity · Real-time</div>
-        </div>
-
-        {/* Timeframe selectors */}
-        <div style={{ display: 'flex', gap: 2 }}>
-          {TIMEFRAMES.map(t => (
-            <button
-              key={t}
-              onClick={() => setTf(t)}
-              style={{
-                padding: '3px 9px', borderRadius: 4, border: '1px solid transparent',
-                fontSize: 11, fontWeight: 500, cursor: 'pointer', transition: 'all .12s',
-                background: tf === t ? '#0d0d0d' : 'transparent',
-                color: tf === t ? '#fff' : '#888',
-                borderColor: tf === t ? '#0d0d0d' : 'transparent',
-              }}
-            >{t}</button>
-          ))}
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+            NSE · {interval} · {loading || historyLoading ? 'Refreshing' : error || historyError ? 'Fallback' : 'Live'}
+            {crosshair && ` · Crosshair ${formatCurrency(crosshair.price)}`}
+          </div>
         </div>
       </div>
 
-      {/* Chart */}
-      <div style={{ flex: 1, padding: '8px 16px 0', minHeight: 0 }}>
-        <ChartSVG key={`${ticker}-${tf}`} ticker={ticker} tf={tf} />
+      <ChartToolbar
+        interval={interval}
+        onIntervalChange={setInterval}
+        chartStyle={chartStyle}
+        onChartStyleChange={setChartStyle}
+        indicators={indicators}
+        onIndicatorsChange={setIndicators}
+        activeTool={activeTool}
+        onToolChange={setActiveTool}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
+      />
+
+      <div style={{ flex: 1, padding: '4px 8px 8px', minHeight: 0 }}>
+        <ChartEngine
+          ticker={ticker}
+          interval={interval}
+          history={history}
+          chartStyle={chartStyle}
+          indicators={indicators}
+          isDark={isDark}
+          livePrice={quote?.price}
+          activeTool={activeTool}
+          onToolChange={setActiveTool}
+          drawings={drawings}
+          onDrawingsChange={setDrawings}
+          onCrosshair={setCrosshair}
+        />
       </div>
     </div>
   );

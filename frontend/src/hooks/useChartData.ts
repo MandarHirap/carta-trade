@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type { Timeframe } from '../types';
+import type { StockHistoryPoint } from '../types/stocks';
 
 interface ChartPoint { x: number; y: number }
 
@@ -21,10 +22,41 @@ function buildPath(points: ChartPoint[]): string {
   return d;
 }
 
-export function useChartData(ticker: string, tf: Timeframe): ChartData {
+function buildPointsFromHistory(history: StockHistoryPoint[]): ChartPoint[] {
+  const W = 600;
+  const H = 190;
+  const values = history.map(point => point.close);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const spread = max - min || 1;
+
+  return values.map((value, index) => ({
+    x: (index / Math.max(values.length - 1, 1)) * W,
+    y: H * 0.12 + ((max - value) / spread) * H * 0.76,
+  }));
+}
+
+function getHistoryWindow(history: StockHistoryPoint[], tf: Timeframe): StockHistoryPoint[] {
+  const counts: Record<Timeframe, number> = { '1D': 2, '1W': 5, '1M': 30, '1Y': 252 };
+  return history.slice(-counts[tf]);
+}
+
+export function useChartData(ticker: string, tf: Timeframe, history: StockHistoryPoint[] = []): ChartData {
   return useMemo(() => {
     const W = 600;
     const H = 190;
+    const historyWindow = getHistoryWindow(history, tf);
+    const pointsFromBackend = historyWindow.length > 1 ? buildPointsFromHistory(historyWindow) : null;
+
+    if (pointsFromBackend) {
+      const linePath = buildPath(pointsFromBackend);
+      const last = pointsFromBackend[pointsFromBackend.length - 1];
+      const areaPath = linePath + ` L ${last.x} ${H} L 0 ${H} Z`;
+      const isUp = historyWindow[historyWindow.length - 1].close >= historyWindow[0].close;
+
+      return { points: pointsFromBackend, linePath, areaPath, isUp };
+    }
+
     const counts: Record<Timeframe, number> = { '1D': 78, '1W': 35, '1M': 30, '1Y': 52 };
     const n = counts[tf];
 
@@ -46,5 +78,5 @@ export function useChartData(ticker: string, tf: Timeframe): ChartData {
     const isUp = last.y < points[0].y;
 
     return { points, linePath, areaPath, isUp };
-  }, [ticker, tf]);
+  }, [ticker, tf, history]);
 }

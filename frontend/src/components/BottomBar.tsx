@@ -1,10 +1,32 @@
 import React from 'react';
 import { STOCK_DETAILS, DEFAULT_STOCK } from '../data/market';
+import type { StockData, StockHistoryPoint } from '../types/stocks';
 
-interface BottomBarProps { ticker: string }
+interface BottomBarProps {
+  ticker: string;
+  quote: StockData | null;
+  history: StockHistoryPoint[];
+}
 
-const BottomBar: React.FC<BottomBarProps> = ({ ticker }) => {
-  const data = STOCK_DETAILS[ticker] ?? DEFAULT_STOCK;
+function formatVolume(volume: number): string {
+  if (volume >= 10000000) return `${(volume / 10000000).toFixed(1)}Cr`;
+  if (volume >= 100000) return `${(volume / 100000).toFixed(1)}L`;
+  if (volume >= 1000) return `${(volume / 1000).toFixed(1)}K`;
+  return volume.toLocaleString('en-IN');
+}
+
+const BottomBar: React.FC<BottomBarProps> = ({ ticker, quote, history }) => {
+  const fallbackData = STOCK_DETAILS[ticker] ?? DEFAULT_STOCK;
+  const latest = history[history.length - 1];
+  const data = {
+    ...fallbackData,
+    price: quote?.price ?? fallbackData.price,
+    open: latest?.open ?? fallbackData.open,
+    high: latest?.high ?? fallbackData.high,
+    low: latest?.low ?? fallbackData.low,
+    close: latest?.close ?? fallbackData.close,
+    vol: quote ? formatVolume(quote.volume) : fallbackData.vol,
+  };
 
   const ohlcv = [
     ['Open', data.open.toLocaleString('en-IN', { minimumFractionDigits: 2 })],
@@ -22,7 +44,7 @@ const BottomBar: React.FC<BottomBarProps> = ({ ticker }) => {
   ];
 
   const panelStyle: React.CSSProperties = {
-    background: '#fff', borderRadius: 8, border: '1px solid #e8e8e4', padding: '10px 14px',
+    background: 'var(--surface)', borderRadius: 8, border: '1px solid var(--border)', padding: '10px 14px',
   };
 
   const gridStyle: React.CSSProperties = {
@@ -31,7 +53,7 @@ const BottomBar: React.FC<BottomBarProps> = ({ ticker }) => {
 
   const titleStyle: React.CSSProperties = {
     fontSize: 9, fontWeight: 600, letterSpacing: '0.8px', textTransform: 'uppercase',
-    color: '#a0a09a', marginBottom: 8,
+    color: 'var(--text-muted)', marginBottom: 8,
   };
 
   return (
@@ -41,8 +63,8 @@ const BottomBar: React.FC<BottomBarProps> = ({ ticker }) => {
         <div style={gridStyle}>
           {ohlcv.map(([label, val]) => (
             <div key={label} style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <span style={{ fontSize: 9, color: '#b0b0a8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{label}</span>
-              <span style={{ fontSize: 11, fontWeight: 500, fontFamily: 'IBM Plex Mono, monospace', color: '#0d0d0d' }}>{val}</span>
+              <span style={{ fontSize: 9, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{label}</span>
+              <span style={{ fontSize: 11, fontWeight: 500, fontFamily: 'IBM Plex Mono, monospace', color: 'var(--text-primary)' }}>{val}</span>
             </div>
           ))}
         </div>
@@ -53,8 +75,8 @@ const BottomBar: React.FC<BottomBarProps> = ({ ticker }) => {
         <div style={gridStyle}>
           {fundamentals.map(([label, val]) => (
             <div key={label} style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <span style={{ fontSize: 9, color: '#b0b0a8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{label}</span>
-              <span style={{ fontSize: 11, fontWeight: 500, fontFamily: 'IBM Plex Mono, monospace', color: '#0d0d0d' }}>{val}</span>
+              <span style={{ fontSize: 9, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{label}</span>
+              <span style={{ fontSize: 11, fontWeight: 500, fontFamily: 'IBM Plex Mono, monospace', color: 'var(--text-primary)' }}>{val}</span>
             </div>
           ))}
         </div>
